@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lighean 3D pe Derdeluș</title>
+<style>
+:root{--bg:#cfe6fb;--card:#1c2c45;--fg:#fff;--ac:#ffb020;--mut:#9fb3d1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#cfe6fb;--card:#1c2c45}}
+:root[data-theme="dark"]{--bg:#cfe6fb}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#gl,#gl canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:16px;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#sc{font-size:30px;font-weight:800}#bs{font-size:13px;font-weight:600;opacity:.95}
+#pop{position:fixed;left:0;right:0;top:26%;text-align:center;font-size:34px;font-weight:800;color:var(--ac);text-shadow:0 3px 8px rgba(0,0,0,.7);pointer-events:none;opacity:0}
+#menu{z-index:9;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,10,20,.55);padding:12px;overflow:auto}
+.card{background:var(--card);border-radius:18px;padding:18px;max-width:420px;width:100%;text-align:center}
+h1{margin:0 0 4px;font-size:22px}p{margin:6px 0;color:var(--mut);font-size:13px}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.mb{background:#2a3f60;color:var(--fg);border:2px solid transparent;border-radius:12px;padding:10px 6px;font-size:14px;display:flex;align-items:center;gap:8px;justify-content:center}
+.mb.on{border-color:var(--ac)}.mb i{width:16px;height:16px;border-radius:50%;display:inline-block}
+label{display:block;margin:8px 0;font-size:14px}
+#go{background:var(--ac);color:#222;border:0;border-radius:12px;font-size:18px;font-weight:700;padding:12px 28px;margin-top:6px}
+#ctl{z-index:5;position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}
+#ctl div{display:flex;gap:12px}
+#ctl button{pointer-events:auto;width:78px;height:78px;border-radius:50%;border:3px solid #fff;background:rgba(16,33,58,.88);color:#fff;font-size:26px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.45);touch-action:none;-webkit-tap-highlight-color:transparent}
+#ctl button.s{font-size:14px}
+#ctl button:active{background:#ffb020;color:#222}
+</style></head><body>
+<div id="gl"></div>
+<div id="hud"><div id="sc">0</div><div id="bs"></div></div><div id="pop"></div>
+<div id="ctl"><div><button id="bL">◀</button><button id="bR">▶</button></div><div><button id="bT" class="s">TRICK</button><button id="bJ" class="s">SARI</button></div></div>
+<div id="menu"><div class="card"><h1 id="mt">⛷️ Lighean 3D pe Derdeluș</h1><p id="ms">Coboară dealul pe 3 culoare, sari rampe și fă trickuri!</p>
+<div id="grid"></div>
+<label><input type="checkbox" id="cg"> 🚬 Țigară în gură (doar decor, fumatul face rău!)</label>
+<button id="go">START</button>
+<p>◀ ▶ schimbi culoarul • SARI (sau swipe sus) • TRICK în aer = flip (swipe jos). Nu ateriza în mijlocul flipului! Ferește-te de copaci, sari peste pietre, ia rampele.</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,TP=Math.PI*2,R=Math.random;
+const SKY=0xcfe6fb,scene=new T.Scene();scene.background=new T.Color(SKY);scene.fog=new T.Fog(SKY,35,130);
+const cam=new T.PerspectiveCamera(62,1,.1,250),ren=new T.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio||1,2));document.getElementById('gl').appendChild(ren.domElement);
+function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+scene.add(new T.HemisphereLight(0xffffff,0x9bb7d6,.95));
+const sun=new T.DirectionalLight(0xffffff,.65);sun.position.set(5,12,6);scene.add(sun);
+const world=new T.Group();world.rotation.x=-.3;scene.add(world);
+cam.position.set(0,4.6,8);cam.lookAt(0,-1.2,-12);
+// teren
+const cvT=document.createElement('canvas');cvT.width=cvT.height=256;const cx=cvT.getContext('2d');
+cx.fillStyle='#f6faff';cx.fillRect(0,0,256,256);
+for(let i=0;i<500;i++){cx.fillStyle=R()<.5?'#dbe8f7':'#e9f1fb';cx.fillRect(R()*256,R()*256,2+R()*5,1+R()*3)}
+for(let i=0;i<14;i++){cx.strokeStyle='#cfe0f3';cx.lineWidth=2;const x=R()*256,y=R()*256;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+(R()-.5)*8,y+20+R()*30);cx.stroke()}
+const tex=new T.CanvasTexture(cvT);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(6,18);
+const ground=new T.Mesh(new T.PlaneGeometry(60,182),new T.MeshLambertMaterial({map:tex}));ground.rotation.x=-Math.PI/2;ground.position.z=-79;world.add(ground);
+// modele de lighean
+const MD=[
+{n:'Clasic',c:0xb9c2cc,r:0xe6ecf2,s:1,spd:1,jm:1,m:.6},
+{n:'Roșu emailat',c:0xd63b3b,r:0xff8a8a,s:1,spd:1.03,jm:1,m:.3},
+{n:'Gigant',c:0x6b9a5b,r:0xa5d08f,s:1.35,spd:.95,jm:1.05,m:.2},
+{n:'Turbo',c:0x2f6fd6,r:0x8fbaff,s:1,spd:1.2,jm:.95,m:.4,fire:1},
+{n:'De aur',c:0xe0b030,r:0xfff0a0,s:1,spd:1,jm:1.25,m:.9},
+{n:'Cu flori',c:0xf2eadb,r:0xff8fb8,s:1,spd:1,jm:1,m:.1,fl:1}];
+const sm=(c,x)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.5},x||{}));
+function mk(m){const g=new T.Group(),s=m.s;
+const bowl=new T.Mesh(new T.SphereGeometry(1,24,12,0,TP,Math.PI/2,Math.PI/2),sm(m.c,{metalness:m.m,side:T.DoubleSide}));bowl.scale.set(1.05,.55,.95);bowl.position.y=.55;g.add(bowl);
+const rim=new T.Mesh(new T.TorusGeometry(1,.08,8,32),sm(m.r,{metalness:.5}));rim.rotation.x=Math.PI/2;rim.scale.set(1.05,.95,1);rim.position.y=.55;g.add(rim);
+[-1.08,1.08].forEach(x=>{const h=new T.Mesh(new T.TorusGeometry(.18,.045,6,12),sm(m.r,{metalness:.5}));h.rotation.y=Math.PI/2;h.position.set(x,.5,0);g.add(h)});
+if(m.fl)[-.6,0,.6].forEach(a=>{const w=-Math.sqrt(.6975-a*a),p=new T.Vector3(1.05*a,.25,.95*w);
+const f=new T.Mesh(new T.SphereGeometry(.14,8,6),sm(0xff6fa8));f.position.copy(p);g.add(f);const c=new T.Mesh(new T.SphereGeometry(.07,8,6),sm(0xffd23a));c.position.set(p.x,p.y,p.z-.1);g.add(c)});
+if(m.fire)[-.5,.5].forEach(x=>{const f=new T.Mesh(new T.BoxGeometry(.15,.5,.6),sm(0xff3b3b));f.position.set(x,.9,.85);g.add(f)});
+const body=new T.Mesh(new T.CylinderGeometry(.32,.38,.8,12),sm(0xe8553c));body.position.y=.95;g.add(body);
+[-1,1].forEach(k=>{const a=new T.Mesh(new T.CylinderGeometry(.09,.09,.65,8),sm(0xe8553c));a.position.set(k*.5,1.05,-.1);a.rotation.z=k*1;g.add(a)});
+const hd=new T.Mesh(new T.SphereGeometry(.3,14,10),sm(0xffd2a8));hd.position.y=1.6;g.add(hd);
+const bn=new T.Mesh(new T.SphereGeometry(.33,14,8,0,TP,0,Math.PI/2),sm(0x2e9e4f));bn.position.y=1.65;g.add(bn);
+const pm=new T.Mesh(new T.SphereGeometry(.09,8,6),sm(0xffffff));pm.position.y=1.99;g.add(pm);
+[-.11,.11].forEach(x=>{const e=new T.Mesh(new T.SphereGeometry(.04,6,6),sm(0x111111));e.position.set(x,1.65,-.27);g.add(e)});
+const cg=new T.Group();const cs=new T.Mesh(new T.CylinderGeometry(.03,.03,.35,6),sm(0xffffff));cs.rotation.x=Math.PI/2;cs.position.set(.12,1.5,-.45);cg.add(cs);
+const ct=new T.Mesh(new T.SphereGeometry(.045,6,6),new T.MeshBasicMaterial({color:0xff5a1f}));ct.position.set(.12,1.5,-.63);cg.add(ct);g.add(cg);g.userData.cig=cg;
+g.scale.setScalar(s);return g}
+// obstacole
+const lanes=[-3,0,3],OB=[],DEC=[];
+const mTr=new T.MeshLambertMaterial({color:0x6b4a2b}),mGr=new T.MeshLambertMaterial({color:0x1f7a3c,flatShading:true}),mSn=new T.MeshLambertMaterial({color:0xffffff});
+const gTr=new T.CylinderGeometry(.25,.3,1,6),gC1=new T.ConeGeometry(1.2,2,8),gC2=new T.ConeGeometry(.9,1.6,8),gC3=new T.ConeGeometry(.55,1.1,8);
+function tree(){const g=new T.Group();const a=new T.Mesh(gTr,mTr);a.position.y=.5;g.add(a);
+[[gC1,1.9,mGr],[gC2,3.1,mGr],[gC3,4,mSn]].forEach(([ge,y,ma])=>{const c=new T.Mesh(ge,ma);c.position.y=y;g.add(c)});return g}
+const gRk=new T.DodecahedronGeometry(.9),mRk=new T.MeshLambertMaterial({color:0x7d8590,flatShading:true});
+const gRp=new T.BoxGeometry(2.6,.25,4.5),mRp=new T.MeshLambertMaterial({color:0xe08a2a});
+function addOb(t,l,z){let m;
+if(t==='tree')m=tree();else if(t==='rock'){m=new T.Mesh(gRk,mRk);m.scale.set(1.2,.8,1);m.position.y=.5}else{m=new T.Mesh(gRp,mRp);m.rotation.x=.3;m.position.y=.45}
+m.position.x=lanes[l];m.position.z=z;world.add(m);OB.push({m,t,x:lanes[l],z,hit:0})}
+for(let i=0;i<44;i++){const t=tree();const s=.8+R()*.9;t.scale.setScalar(s);t.position.set((R()<.5?-1:1)*(7+R()*14),0,-150+R()*160);world.add(t);DEC.push(t)}
+// particule
+const pp=[],pg=new T.SphereGeometry(1,6,5);
+function emit(x,y,z,vx,vy,vz,life,col,sc){let p=pp.find(q=>!q.on);if(!p){if(pp.length>140)return;p={m:new T.Mesh(pg,new T.MeshBasicMaterial({transparent:true})),on:0};world.add(p.m);pp.push(p)}
+p.on=1;p.m.visible=true;p.m.material.color.setHex(col);p.vx=vx;p.vy=vy;p.vz=vz;p.l=p.L=life;p.sc=sc;p.m.position.set(x,y,z)}
+// stare
+let mi=0,cig=false,best=0,st='menu',speed=14,cur=5,px=0,lane=1,py=0,vy=0,air=false,trick=null,tc=0,dist=0,bonus=0,acc=0,gap=14,smk=0,spr=0,dyn=null,pl,pv,hero;
+const $=id=>document.getElementById(id),pop={t:0};
+function show(s){$('pop').textContent=s;pop.t=1.3}
+function build(){if(pl)world.remove(pl);const s=MD[mi].s;pl=new T.Group();pv=new T.Group();pv.position.y=.9*s;hero=mk(MD[mi]);hero.position.y=-.9*s;hero.userData.cig.visible=cig;pv.add(hero);pl.add(pv);world.add(pl)}
+const grid=$('grid');
+MD.forEach((m,i)=>{const b=document.createElement('button');b.className='mb'+(i?'':' on');b.innerHTML='<i style="background:#'+m.c.toString(16).padStart(6,'0')+'"></i>'+m.n;
+b.onclick=()=>{mi=i;[...grid.children].forEach((x,j)=>x.classList.toggle('on',j==i));if(st==='menu')build()};grid.appendChild(b)});
+$('cg').onchange=e=>{cig=e.target.checked;hero.userData.cig.visible=cig};
+function row(z){const f=Math.floor(R()*3);for(let l=0;l<3;l++){if(l===f){if(R()<.28)addOb('ramp',l,z)}else if(R()<.7)addOb(R()<.55?'tree':'rock',l,z)}}
+function reset(){OB.forEach(o=>world.remove(o.m));OB.length=0;speed=14;cur=14;px=0;lane=1;py=0;vy=0;air=false;trick=null;tc=0;dist=0;bonus=0;acc=0;gap=12;dyn=null;build();row(-70);st='play';$('menu').style.display='none'}
+$('go').onclick=reset;
+function die(why){st='dead';cur=0;dyn={vx:(R()-.5)*8,vy:9,vz:-Math.min(22,speed*.9),t:0};show('💀 '+why)}
+function menuAgain(){$('mt').textContent='💀 Ai murit!';$('ms').textContent='Scor: '+Math.floor(dist/3+bonus)+' • Record: '+Math.floor(best)+'. Alege alt lighean sau mai încearcă!';$('go').textContent='DIN NOU';$('menu').style.display='flex';st='menu';cur=5;OB.forEach(o=>world.remove(o.m));OB.length=0;px=0;lane=1;py=0;build()}
+// input
+function mv(d){if(st==='play')lane=Math.max(0,Math.min(2,lane+d))}
+function jump(){if(st==='play'&&!air){air=true;vy=11*MD[mi].jm;tc=0}}
+function tr(){if(st==='play'&&air&&!trick)trick={t:0}}
+const km={ArrowLeft:()=>mv(-1),KeyA:()=>mv(-1),ArrowRight:()=>mv(1),KeyD:()=>mv(1),ArrowUp:jump,Space:jump,ArrowDown:tr,KeyS:tr,ShiftLeft:tr};
+addEventListener('keydown',e=>{if(km[e.code]){km[e.code]();e.preventDefault()}});
+[['bL',()=>mv(-1)],['bR',()=>mv(1)],['bJ',jump],['bT',tr]].forEach(([id,f])=>$(id).addEventListener('pointerdown',e=>{f();e.preventDefault()}));
+let sx,sy;const gl=$('gl');
+gl.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+gl.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy))mv(dx>0?1:-1);else if(dy<-30)jump();else if(dy>30)tr();else jump()});
+// update
+function update(dt){
+const m=MD[mi],s=m.s;
+if(st==='play'){
+speed=Math.min(36,speed+dt*.4);cur=speed*m.spd;dist+=cur*dt;
+px+=(lanes[lane]-px)*Math.min(1,dt*12);
+if(air){vy-=30*dt;py+=vy*dt;
+if(trick){trick.t+=dt;pv.rotation.x=-TP*Math.min(1,trick.t/.55);if(trick.t>=.55){trick=null;pv.rotation.x=0;tc++;bonus+=150;show('FLIP! +150')}}
+if(py<=0){py=0;if(trick){die('Aterizare pe cap');return}air=false;vy=0;pv.rotation.x=0;for(let i=0;i<10;i++)emit(px+(R()-.5)*1.5,.2,0,(R()-.5)*4,1+R()*2,R()*3,.5,0xffffff,.14)}}
+acc+=cur*dt;if(acc>=gap){acc=0;gap=Math.max(8,13+R()*8-(speed-14)/5);row(-125)}
+for(const o of OB){o.z+=cur*dt;o.m.position.z=o.z;const dx=Math.abs(o.x-px);
+if(o.t==='tree'&&Math.abs(o.z)<1&&dx<1.2&&py<3.5){die('Te-ai lovit de un copac');return}
+if(o.t==='rock'&&Math.abs(o.z)<1.2&&dx<1.3&&py<.9){die('Te-ai lovit de o piatră');return}
+if(o.t==='ramp'&&!o.hit&&!air&&Math.abs(o.z)<1.5&&dx<1.4){o.hit=1;air=true;vy=15*m.jm;tc=0;show('RAMPĂ!')}}
+for(let i=OB.length-1;i>=0;i--)if(OB[i].z>12){world.remove(OB[i].m);OB.splice(i,1)}
+smk-=dt;if(cig&&smk<=0){smk=.12;emit(px+.12*s,py+1.5*s,-.63*s,(R()-.5)*.3,.9,0,1.3,0xdddddd,.12)}
+spr-=dt;if(!air&&spr<=0){spr=.05;emit(px+(R()-.5),.15,1.1*s,(R()-.5)*2,1+R(),R()*2,.5,0xffffff,.12)}
+if(m.fire&&!dyn){emit(px+(R()-.5)*.3,.8*s,1.3*s,(R()-.5),.3,3,.35,R()<.5?0xff9a2a:0xffe14a,.2)}
+pl.position.set(px,py,0);pv.rotation.z=(px-lanes[lane])*.15;
+best=Math.max(best,dist/3+bonus);
+$('sc').textContent=Math.floor(dist/3+bonus);$('bs').textContent='Record: '+Math.floor(best)+' • '+m.n;
+}else if(st==='dead'){
+dyn.t+=dt;dyn.vy-=30*dt;pl.position.x+=dyn.vx*dt;pl.position.y+=dyn.vy*dt;pl.position.z+=dyn.vz*dt;dyn.vz*=Math.pow(.25,dt);
+if(pl.position.y<0){pl.position.y=0;dyn.vy*=-.4;dyn.vx*=.7}
+pv.rotation.x-=9*dt;pv.rotation.z+=5*dt;if(dyn.t>1.6)menuAgain();
+}else{cur=5;if(pl){pl.position.y=Math.sin(performance.now()/300)*.05}}
+tex.offset.y+=cur*dt/10;
+for(const t of DEC){t.position.z+=cur*dt;if(t.position.z>12){t.position.z-=162;t.position.x=(R()<.5?-1:1)*(7+R()*14)}}
+for(const p of pp){if(!p.on)continue;p.l-=dt;if(p.l<=0){p.on=0;p.m.visible=false;continue}
+const q=p.m.position;q.x+=p.vx*dt;q.y+=p.vy*dt;q.z+=(p.vz+cur)*dt;const k=p.l/p.L;p.m.material.opacity=k*.8;p.m.scale.setScalar(p.sc*(1+(1-k)*1.2))}
+cam.position.x+=(px*.5-cam.position.x)*.1;cam.lookAt(px*.3,-1.2,-12);
+const fv=62+(speed-14)*.35;if(Math.abs(cam.fov-fv)>.1){cam.fov+=(fv-cam.fov)*.05;cam.updateProjectionMatrix()}
+pop.t-=dt;$('pop').style.opacity=Math.max(0,Math.min(1,pop.t*2));
+}
+build();
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
